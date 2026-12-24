@@ -13,7 +13,7 @@ public final class WidgetSettings {
     public static final String KEY_PANEL = "panel_pct";                // 文字の帯 (パネル) の濃さ%
     public static final String KEY_TEXT_SIZE = "text_size";            // 0=標準 1=大 2=特大 3=小
     public static final String KEY_SHOW_HOURLY = "show_hourly";        // 時間別予報 ON/OFF
-    public static final String KEY_ICON_STYLE = "icon_style";          // 0=カラー 1=はっきり 2=ライン
+    public static final String KEY_ICON_STYLE = "icon_style";          // 0=カラー 1=ピクトグラム 2=ドット絵
 
     // 既定値 (v0.1.1 の見た目相当)
     public static final int DEFAULT_BG_ALPHA = 100;                    // 100% = 不透明

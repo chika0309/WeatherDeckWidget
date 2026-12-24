@@ -24,7 +24,7 @@
             android:layout_marginTop="4dp"
             android:textColor="#BFD9F2"
             android:textSize="12sp"
-            android:text="v0.4.1 / by wellvil" />
+            android:text="v0.4.2 / by wellvil" />
 
         <TextView
             android:id="@+id/tv_current"
@@ -175,14 +175,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="16dp"
                 android:textColor="#FFFFFF"
-                android:text="はっきり" />
+                android:text="ピクトグラム" />
             <RadioButton
                 android:id="@+id/rb_icon_line"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="16dp"
                 android:textColor="#FFFFFF"
-                android:text="ライン" />
+                android:text="ドット絵" />
         </RadioGroup>
 
         <CheckBox
