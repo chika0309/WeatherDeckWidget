@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.wellvil.weatherdeckwidget'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.wellvil.weatherdeckwidget"
+        minSdk 26
+        targetSdk 34
+        versionCode 7
+        versionName "0.4.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+            // v0.1 実機テスト用: debug署名で署名される
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // 依存ライブラリなし (標準API + org.json のみ)
+}

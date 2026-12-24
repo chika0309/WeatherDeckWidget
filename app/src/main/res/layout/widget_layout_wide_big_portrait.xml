@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ワイド大 4×3 の縦型レイアウト (v0.3.1)。縦長・正方形寄りの枠に置かれた時に
+     AppWidgetOptions の縦横比で切り替える。アイコンと気温パネルを上下に積み、
+     スペーサーで上下に余裕を持たせて崩れないようにする。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#3D7DC2">
+
+    <ImageView
+        android:id="@+id/img_watermark"
+        android:layout_width="250dp"
+        android:layout_height="250dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/tv_place"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_band"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:text="位置未取得" />
+            <TextView
+                android:id="@+id/tv_updated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bg_band"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:singleLine="true"
+                android:textColor="#E8F1FA"
+                android:textSize="10sp"
+                android:text="--:-- 更新" />
+            <TextView
+                android:id="@+id/btn_refresh"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bg_band"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:text="↻" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical" />
+
+        <ImageView
+            android:id="@+id/img_main"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:id="@+id/band_main"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_band"
+            android:padding="12dp"
+            android:orientation="vertical">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal|bottom"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/tv_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:textColor="#FFFFFF"
+                    android:textSize="38sp"
+                    android:textStyle="bold"
+                    android:text="--℃" />
+                <TextView
+                    android:id="@+id/tv_condition"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:text="---" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/tv_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:text="湿度 --%　風 -- --m/s" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical" />
+
+        <LinearLayout
+            android:id="@+id/hourly_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_band"
+            android:padding="6dp"
+            android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/h_time_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10sp" android:text="--時" />
+                <ImageView android:id="@+id/h_icon_0" android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="@null" />
+                <TextView android:id="@+id/h_temp_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:text="--°" />
+                <TextView android:id="@+id/h_pop_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFD9F2" android:textSize="10sp" android:text="--%" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/h_time_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10sp" android:text="--時" />
+                <ImageView android:id="@+id/h_icon_1" android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="@null" />
+                <TextView android:id="@+id/h_temp_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:text="--°" />
+                <TextView android:id="@+id/h_pop_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFD9F2" android:textSize="10sp" android:text="--%" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/h_time_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10sp" android:text="--時" />
+                <ImageView android:id="@+id/h_icon_2" android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="@null" />
+                <TextView android:id="@+id/h_temp_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:text="--°" />
+                <TextView android:id="@+id/h_pop_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFD9F2" android:textSize="10sp" android:text="--%" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/h_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10sp" android:text="--時" />
+                <ImageView android:id="@+id/h_icon_3" android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="@null" />
+                <TextView android:id="@+id/h_temp_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:text="--°" />
+                <TextView android:id="@+id/h_pop_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFD9F2" android:textSize="10sp" android:text="--%" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/h_time_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10sp" android:text="--時" />
+                <ImageView android:id="@+id/h_icon_4" android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="@null" />
+                <TextView android:id="@+id/h_temp_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:text="--°" />
+                <TextView android:id="@+id/h_pop_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFD9F2" android:textSize="10sp" android:text="--%" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/h_time_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10sp" android:text="--時" />
+                <ImageView android:id="@+id/h_icon_5" android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="@null" />
+                <TextView android:id="@+id/h_temp_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:text="--°" />
+                <TextView android:id="@+id/h_pop_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFD9F2" android:textSize="10sp" android:text="--%" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="#E8F1FA"
+            android:textSize="9sp"
+            android:text="↻で再取得 ／ 本体タップで設定" />
+    </LinearLayout>
+</FrameLayout>
