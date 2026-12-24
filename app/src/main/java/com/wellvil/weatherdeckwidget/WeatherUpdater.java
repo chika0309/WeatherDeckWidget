@@ -407,6 +407,7 @@ public final class WeatherUpdater {
         int watermarkAlpha = WidgetSettings.pctToAlpha(WidgetSettings.watermarkPct(ctx));
         int panelColor = Color.argb(WidgetSettings.pctToAlpha(WidgetSettings.panelPct(ctx)), 0, 0, 0);
         boolean fetching = state == RenderState.FETCHING;
+        int iconStyle = WidgetSettings.iconStyle(ctx);
 
         // クリック割当: 本体=アプリを開く / ↻ボタン=その場で再取得
         setClickToActivity(ctx, views);
@@ -417,8 +418,8 @@ public final class WeatherUpdater {
             WeatherCodes.Cat cat = WeatherCodes.Cat.CLOUD;
             views.setInt(R.id.widget_root, "setBackgroundColor",
                     withAlpha(WeatherCodes.backgroundColor(cat, true), bgAlpha));
-            views.setImageViewBitmap(R.id.img_main, IconDrawer.draw(cat, true, 240, 255));
-            views.setImageViewBitmap(R.id.img_watermark, IconDrawer.draw(cat, true, 500, watermarkAlpha));
+            views.setImageViewBitmap(R.id.img_main, IconDrawer.draw(cat, true, 240, 255, iconStyle));
+            views.setImageViewBitmap(R.id.img_watermark, IconDrawer.draw(cat, true, 500, watermarkAlpha, iconStyle));
             applyPanel(views, kind, panelColor);
             String condText, detailText;
             if (state == RenderState.NO_LOCATION) {
@@ -458,8 +459,8 @@ public final class WeatherUpdater {
 
         views.setInt(R.id.widget_root, "setBackgroundColor",
                 withAlpha(WeatherCodes.backgroundColor(cat, isDay), bgAlpha));
-        views.setImageViewBitmap(R.id.img_main, IconDrawer.draw(cat, isDay, 240, 255));
-        views.setImageViewBitmap(R.id.img_watermark, IconDrawer.draw(cat, isDay, 500, watermarkAlpha));
+        views.setImageViewBitmap(R.id.img_main, IconDrawer.draw(cat, isDay, 240, 255, iconStyle));
+        views.setImageViewBitmap(R.id.img_watermark, IconDrawer.draw(cat, isDay, 500, watermarkAlpha, iconStyle));
         applyPanel(views, kind, panelColor);
         String tempText = String.format(Locale.JAPAN, "%.1f℃", temp);
         String condText = WeatherCodes.label(code);
@@ -533,13 +534,18 @@ public final class WeatherUpdater {
         return 0.60f;
     }
 
-    /** 湿度・風の行の長さに応じた縮小係数 (1行固定と併用)。 */
+    /**
+     * 湿度・風の行の長さに応じた縮小係数 (1行固定と併用)。
+     * v0.4.1: ワイド大で「風 北 7.2m/s ↓」でも右端が省略されたため、
+     * 閾値を早めて縮小を強めた (3文字の風向ではさらに長くなる)。
+     */
     static float detailLenFactor(String s) {
         int n = (s == null) ? 0 : s.length();
-        if (n <= 18) return 1.0f;
-        if (n <= 21) return 0.92f;
-        if (n <= 24) return 0.85f;
-        return 0.78f;
+        if (n <= 15) return 1.0f;
+        if (n <= 18) return 0.92f;
+        if (n <= 21) return 0.85f;
+        if (n <= 24) return 0.78f;
+        return 0.70f;
     }
 
     /**
@@ -548,6 +554,11 @@ public final class WeatherUpdater {
      */
     private static void applyTextSizes(RemoteViews views, Kind kind, float scale,
                                        String tempText, String condText, String detailText) {
+        // v0.4.1: ワイド (4x2) は高さに余裕がなく、文字サイズを上げると
+        // 下部の時間別予報が欠けたため、ワイドでは倍率に上限を設ける。
+        // 時間別予報の文字はワイドでは倍率を掛けない (補助情報のため)。
+        float mainScale = (kind == Kind.WIDE) ? Math.min(scale, 1.25f) : scale;
+        float hourlyScale = (kind == Kind.WIDE) ? 1.0f : scale;
         float tempBase, condBase, detailBase, placeBase, updatedBase, statusBase;
         switch (kind) {
             case COMPACT:
@@ -557,25 +568,25 @@ public final class WeatherUpdater {
                 tempBase = 32f; condBase = 14f; detailBase = 11f; placeBase = 11f; updatedBase = 9f; statusBase = 8f;
                 break;
             case WIDE_BIG:
-                tempBase = 50f; condBase = 20f; detailBase = 16f; placeBase = 15f; updatedBase = 12f; statusBase = 11f;
+                tempBase = 50f; condBase = 20f; detailBase = 15f; placeBase = 15f; updatedBase = 12f; statusBase = 11f;
                 break;
             default: // WIDE
                 tempBase = 38f; condBase = 16f; detailBase = 13f; placeBase = 13f; updatedBase = 10f; statusBase = 9f;
                 break;
         }
         views.setTextViewTextSize(R.id.tv_temp, TypedValue.COMPLEX_UNIT_SP,
-                tempBase * scale * tempLenFactor(tempText));
+                tempBase * mainScale * tempLenFactor(tempText));
         views.setTextViewTextSize(R.id.tv_condition, TypedValue.COMPLEX_UNIT_SP,
-                condBase * scale * condLenFactor(condText));
+                condBase * mainScale * condLenFactor(condText));
         views.setTextViewTextSize(R.id.tv_detail, TypedValue.COMPLEX_UNIT_SP,
-                detailBase * scale * detailLenFactor(detailText));
-        views.setTextViewTextSize(R.id.tv_place, TypedValue.COMPLEX_UNIT_SP, placeBase * scale);
-        views.setTextViewTextSize(R.id.tv_updated, TypedValue.COMPLEX_UNIT_SP, updatedBase * scale);
-        views.setTextViewTextSize(R.id.tv_status, TypedValue.COMPLEX_UNIT_SP, statusBase * scale);
+                detailBase * mainScale * detailLenFactor(detailText));
+        views.setTextViewTextSize(R.id.tv_place, TypedValue.COMPLEX_UNIT_SP, placeBase * mainScale);
+        views.setTextViewTextSize(R.id.tv_updated, TypedValue.COMPLEX_UNIT_SP, updatedBase * mainScale);
+        views.setTextViewTextSize(R.id.tv_status, TypedValue.COMPLEX_UNIT_SP, statusBase * mainScale);
         if (kind.hasHourly()) {
-            float hTime = (kind == Kind.WIDE_BIG ? 12f : 10f) * scale;
-            float hTemp = (kind == Kind.WIDE_BIG ? 14f : 11f) * scale;
-            float hPop = (kind == Kind.WIDE_BIG ? 12f : 10f) * scale;
+            float hTime = (kind == Kind.WIDE_BIG ? 12f : 10f) * hourlyScale;
+            float hTemp = (kind == Kind.WIDE_BIG ? 14f : 11f) * hourlyScale;
+            float hPop = (kind == Kind.WIDE_BIG ? 12f : 10f) * hourlyScale;
             int[] timeIds = {R.id.h_time_0, R.id.h_time_1, R.id.h_time_2, R.id.h_time_3, R.id.h_time_4, R.id.h_time_5};
             int[] tempIds = {R.id.h_temp_0, R.id.h_temp_1, R.id.h_temp_2, R.id.h_temp_3, R.id.h_temp_4, R.id.h_temp_5};
             int[] popIds = {R.id.h_pop_0, R.id.h_pop_1, R.id.h_pop_2, R.id.h_pop_3, R.id.h_pop_4, R.id.h_pop_5};
@@ -602,7 +613,7 @@ public final class WeatherUpdater {
                     boolean hDay = "1".equals(f[4]);
                     views.setTextViewText(timeIds[i], f[0] + "時");
                     views.setImageViewBitmap(iconIds[i],
-                            IconDrawer.draw(WeatherCodes.category(hCode), hDay, 72, 255));
+                            IconDrawer.draw(WeatherCodes.category(hCode), hDay, 72, 255, WidgetSettings.iconStyle(ctx)));
                     views.setTextViewText(tempIds[i], String.format(Locale.JAPAN, "%.0f°", Double.parseDouble(f[2])));
                     int pop = Integer.parseInt(f[3]);
                     views.setTextViewText(popIds[i], pop >= 0 ? pop + "%" : "--%");

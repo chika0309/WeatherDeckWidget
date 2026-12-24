@@ -13,8 +13,17 @@ import android.graphics.RectF;
  * 天気アイコンを Canvas で自作描画する (絵文字フォント依存なし)。
  * 雨=青いしずく / 雪=青緑の結晶 / 大雪=太い結晶 / 雨か雪=しずく+結晶半々 など、
  * 文字なしでも判別できる描き分けにする。
+ *
+ * 表示パターン (v0.4.1、WidgetSettings の icon_style):
+ *   0 = カラー (従来)
+ *   1 = はっきり (線を太く、色を濃く。車内など離れて見る場面向け)
+ *   2 = ライン (塗りをやめて輪郭線主体にする)
  */
 public final class IconDrawer {
+
+    public static final int STYLE_COLOR = 0;
+    public static final int STYLE_BOLD = 1;
+    public static final int STYLE_LINE = 2;
 
     private IconDrawer() {}
 
@@ -23,6 +32,10 @@ public final class IconDrawer {
      * @param alpha  全体の不透明度 (透かし用は 40〜70 程度)
      */
     public static Bitmap draw(WeatherCodes.Cat cat, boolean isDay, int sizePx, int alpha) {
+        return draw(cat, isDay, sizePx, alpha, STYLE_COLOR);
+    }
+
+    public static Bitmap draw(WeatherCodes.Cat cat, boolean isDay, int sizePx, int alpha, int style) {
         Bitmap bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         float s = sizePx / 100f; // 100x100 座標系で描く
@@ -32,73 +45,83 @@ public final class IconDrawer {
 
         switch (cat) {
             case CLEAR:
-                if (isDay) drawSun(c, p, 50, 50, 26, alpha);
+                if (isDay) drawSun(c, p, 50, 50, 26, alpha, style);
                 else drawMoon(c, p, alpha);
                 break;
             case PARTLY:
-                if (isDay) drawSun(c, p, 36, 34, 17, alpha);
+                if (isDay) drawSun(c, p, 36, 34, 17, alpha, style);
                 else drawMoonSmall(c, p, alpha);
-                drawCloud(c, p, 52, 62, 34, cloudColor(alpha), alpha);
+                drawCloud(c, p, 52, 62, 34, alpha, style);
                 break;
             case CLOUD:
-                drawCloud(c, p, 50, 55, 40, cloudColor(alpha), alpha);
+                drawCloud(c, p, 50, 55, 40, alpha, style);
                 break;
             case FOG:
-                drawCloud(c, p, 50, 42, 30, cloudColor(alpha), alpha);
-                drawFogLines(c, p, alpha);
+                drawCloud(c, p, 50, 42, 30, alpha, style);
+                drawFogLines(c, p, alpha, style);
                 break;
             case DRIZZLE:
-                drawCloud(c, p, 50, 40, 34, cloudColor(alpha), alpha);
-                drawDrops(c, p, alpha, 3, true);
+                drawCloud(c, p, 50, 40, 34, alpha, style);
+                drawDrops(c, p, alpha, 3, style);
                 break;
             case RAIN:
-                drawCloud(c, p, 50, 38, 34, cloudColor(alpha), alpha);
-                drawBigDrop(c, p, 50, 82, alpha);
+                drawCloud(c, p, 50, 38, 34, alpha, style);
+                drawBigDrop(c, p, 50, 82, alpha, style);
                 break;
             case RAIN_SNOW:
-                drawCloud(c, p, 50, 36, 32, cloudColor(alpha), alpha);
-                drawBigDrop(c, p, 33, 82, alpha);
-                drawCrystal(c, p, 68, 82, 13, snowColor(), alpha, 5f);
+                drawCloud(c, p, 50, 36, 32, alpha, style);
+                drawBigDrop(c, p, 33, 82, alpha, style);
+                drawCrystal(c, p, 68, 82, 13, snowColor(style), alpha, 5f, style);
                 break;
             case SNOW:
-                drawCloud(c, p, 50, 38, 34, cloudColor(alpha), alpha);
-                drawCrystal(c, p, 50, 80, 15, snowColor(), alpha, 5f);
+                drawCloud(c, p, 50, 38, 34, alpha, style);
+                drawCrystal(c, p, 50, 80, 15, snowColor(style), alpha, 5f, style);
                 break;
             case HEAVY_SNOW:
-                drawCloud(c, p, 50, 34, 34, cloudColor(alpha), alpha);
-                drawCrystal(c, p, 36, 76, 15, snowColor(), alpha, 8f);
-                drawCrystal(c, p, 65, 80, 12, snowColor(), alpha, 8f);
+                drawCloud(c, p, 50, 34, 34, alpha, style);
+                drawCrystal(c, p, 36, 76, 15, snowColor(style), alpha, 8f, style);
+                drawCrystal(c, p, 65, 80, 12, snowColor(style), alpha, 8f, style);
                 // 積雪の線
+                p.setStyle(Paint.Style.STROKE);
                 p.setColor(Color.WHITE);
                 p.setAlpha(alpha);
-                p.setStrokeWidth(5f);
+                p.setStrokeWidth(style == STYLE_BOLD ? 7f : 5f);
                 p.setStrokeCap(Paint.Cap.ROUND);
                 c.drawLine(18, 95, 82, 95, p);
                 break;
             case THUNDER:
-                drawCloud(c, p, 50, 38, 34, cloudColor(alpha), alpha);
-                drawBolt(c, p, alpha);
+                drawCloud(c, p, 50, 38, 34, alpha, style);
+                drawBolt(c, p, alpha, style);
                 break;
             default:
-                drawCloud(c, p, 50, 55, 38, cloudColor(alpha), alpha);
+                drawCloud(c, p, 50, 55, 38, alpha, style);
                 break;
         }
         return bmp;
     }
 
-    private static int cloudColor(int alpha) {
+    private static int cloudColor(int style) {
+        // はっきり は純白、ライン は輪郭色、それ以外は従来の薄いグレー
+        if (style == STYLE_BOLD) return Color.WHITE;
+        if (style == STYLE_LINE) return Color.rgb(225, 233, 238);
         return Color.rgb(238, 242, 245);
     }
 
-    private static int snowColor() {
+    private static int snowColor(int style) {
+        if (style == STYLE_BOLD) return Color.rgb(0, 229, 204);
         return Color.rgb(64, 224, 208); // 青緑
     }
 
-    private static void drawSun(Canvas c, Paint p, float cx, float cy, float r, int alpha) {
+    /** 線の太さ倍率 (はっきり のみ太くする)。 */
+    private static float widthMul(int style) {
+        return style == STYLE_BOLD ? 1.6f : 1f;
+    }
+
+    private static void drawSun(Canvas c, Paint p, float cx, float cy, float r, int alpha, int style) {
         p.setStyle(Paint.Style.STROKE);
-        p.setColor(Color.rgb(245, 166, 35));
+        p.setColor(style == STYLE_BOLD ? Color.rgb(245, 124, 0) : Color.rgb(245, 166, 35));
         p.setAlpha(alpha);
-        p.setStrokeWidth(5f);
+        p.setStrokeWidth(5f * widthMul(style));
         p.setStrokeCap(Paint.Cap.ROUND);
         for (int i = 0; i < 8; i++) {
             double a = Math.toRadians(i * 45);
@@ -108,10 +131,18 @@ public final class IconDrawer {
             float y2 = cy + (float) Math.sin(a) * (r + 13);
             c.drawLine(x1, y1, x2, y2, p);
         }
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(Color.rgb(255, 201, 60));
-        p.setAlpha(alpha);
-        c.drawCircle(cx, cy, r, p);
+        if (style == STYLE_LINE) {
+            // ライン: 円は輪郭だけ
+            p.setStyle(Paint.Style.STROKE);
+            p.setColor(Color.rgb(245, 166, 35));
+            p.setStrokeWidth(5f);
+            c.drawCircle(cx, cy, r, p);
+        } else {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(style == STYLE_BOLD ? Color.rgb(255, 179, 0) : Color.rgb(255, 201, 60));
+            p.setAlpha(alpha);
+            c.drawCircle(cx, cy, r, p);
+        }
     }
 
     private static void drawMoon(Canvas c, Paint p, int alpha) {
@@ -135,9 +166,14 @@ public final class IconDrawer {
         c.drawCircle(46, 26, 15, clear);
     }
 
-    private static void drawCloud(Canvas c, Paint p, float cx, float cy, float w, int color, int alpha) {
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(color);
+    private static void drawCloud(Canvas c, Paint p, float cx, float cy, float w, int alpha, int style) {
+        if (style == STYLE_LINE) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(4.5f);
+        } else {
+            p.setStyle(Paint.Style.FILL);
+        }
+        p.setColor(cloudColor(style));
         p.setAlpha(alpha);
         float h = w * 0.62f;
         c.drawCircle(cx - w * 0.28f, cy + h * 0.18f, w * 0.30f, p);
@@ -147,22 +183,22 @@ public final class IconDrawer {
         c.drawRoundRect(base, h * 0.24f, h * 0.24f, p);
     }
 
-    private static void drawFogLines(Canvas c, Paint p, int alpha) {
+    private static void drawFogLines(Canvas c, Paint p, int alpha, int style) {
         p.setStyle(Paint.Style.STROKE);
         p.setColor(Color.rgb(220, 228, 233));
         p.setAlpha(alpha);
-        p.setStrokeWidth(5f);
+        p.setStrokeWidth(5f * widthMul(style));
         p.setStrokeCap(Paint.Cap.ROUND);
         c.drawLine(24, 74, 76, 74, p);
         c.drawLine(30, 85, 82, 85, p);
         c.drawLine(20, 96, 64, 96, p);
     }
 
-    private static void drawDrops(Canvas c, Paint p, int alpha, int n, boolean small) {
+    private static void drawDrops(Canvas c, Paint p, int alpha, int n, int style) {
         p.setStyle(Paint.Style.STROKE);
-        p.setColor(Color.rgb(90, 170, 255));
+        p.setColor(style == STYLE_BOLD ? Color.rgb(66, 165, 245) : Color.rgb(90, 170, 255));
         p.setAlpha(alpha);
-        p.setStrokeWidth(4.5f);
+        p.setStrokeWidth(4.5f * widthMul(style));
         p.setStrokeCap(Paint.Cap.ROUND);
         float[] xs = {32, 50, 68};
         for (int i = 0; i < Math.min(n, xs.length); i++) {
@@ -171,7 +207,7 @@ public final class IconDrawer {
     }
 
     /** 青い大きな しずく (雨の主役記号)。 */
-    private static void drawBigDrop(Canvas c, Paint p, float cx, float cy, int alpha) {
+    private static void drawBigDrop(Canvas c, Paint p, float cx, float cy, int alpha, int style) {
         Path path = new Path();
         path.moveTo(cx, cy - 16);
         path.cubicTo(cx + 11, cy + 2, cx + 12, cy + 6, cx + 12, cy + 10);
@@ -179,18 +215,24 @@ public final class IconDrawer {
         path.cubicTo(cx - 7, cy + 21, cx - 12, cy + 17, cx - 12, cy + 10);
         path.cubicTo(cx - 12, cy + 6, cx - 11, cy + 2, cx, cy - 16);
         path.close();
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(Color.rgb(64, 156, 255));
+        if (style == STYLE_LINE) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(5f);
+            p.setColor(Color.rgb(64, 156, 255));
+        } else {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(style == STYLE_BOLD ? Color.rgb(30, 136, 255) : Color.rgb(64, 156, 255));
+        }
         p.setAlpha(alpha);
         c.drawPath(path, p);
     }
 
     /** 雪の結晶 (6方向の枝)。 */
-    private static void drawCrystal(Canvas c, Paint p, float cx, float cy, float r, int color, int alpha, float width) {
+    private static void drawCrystal(Canvas c, Paint p, float cx, float cy, float r, int color, int alpha, float width, int style) {
         p.setStyle(Paint.Style.STROKE);
         p.setColor(color);
         p.setAlpha(alpha);
-        p.setStrokeWidth(width);
+        p.setStrokeWidth(width * widthMul(style));
         p.setStrokeCap(Paint.Cap.ROUND);
         for (int i = 0; i < 6; i++) {
             double a = Math.toRadians(i * 60);
@@ -207,7 +249,7 @@ public final class IconDrawer {
         }
     }
 
-    private static void drawBolt(Canvas c, Paint p, int alpha) {
+    private static void drawBolt(Canvas c, Paint p, int alpha, int style) {
         Path path = new Path();
         path.moveTo(56, 62);
         path.lineTo(38, 88);
@@ -216,7 +258,12 @@ public final class IconDrawer {
         path.lineTo(66, 76);
         path.lineTo(54, 76);
         path.close();
-        p.setStyle(Paint.Style.FILL);
+        if (style == STYLE_LINE) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(4.5f);
+        } else {
+            p.setStyle(Paint.Style.FILL);
+        }
         p.setColor(Color.rgb(255, 214, 64));
         p.setAlpha(alpha);
         c.drawPath(path, p);

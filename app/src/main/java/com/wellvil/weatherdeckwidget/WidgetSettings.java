@@ -11,8 +11,9 @@ public final class WidgetSettings {
     public static final String KEY_BG_ALPHA = "bg_alpha_pct";          // 背景の透過度 (不透明度%)
     public static final String KEY_WATERMARK = "watermark_pct";        // 透かしアイコンの濃さ%
     public static final String KEY_PANEL = "panel_pct";                // 文字の帯 (パネル) の濃さ%
-    public static final String KEY_TEXT_SIZE = "text_size";            // 0=標準 1=大 2=特大
+    public static final String KEY_TEXT_SIZE = "text_size";            // 0=標準 1=大 2=特大 3=小
     public static final String KEY_SHOW_HOURLY = "show_hourly";        // 時間別予報 ON/OFF
+    public static final String KEY_ICON_STYLE = "icon_style";          // 0=カラー 1=はっきり 2=ライン
 
     // 既定値 (v0.1.1 の見た目相当)
     public static final int DEFAULT_BG_ALPHA = 100;                    // 100% = 不透明
@@ -46,13 +47,18 @@ public final class WidgetSettings {
         return prefs(ctx).getBoolean(KEY_SHOW_HOURLY, true);
     }
 
-    /** 文字サイズ倍率 (標準/大/特大)。 */
+    /** 文字サイズ倍率 (小/標準/大/特大)。 */
     public static float textScale(Context ctx) {
         switch (textSizeMode(ctx)) {
             case 1: return 1.2f;
             case 2: return 1.4f;
+            case 3: return 0.85f;
             default: return 1.0f;
         }
+    }
+
+    public static int iconStyle(Context ctx) {
+        return prefs(ctx).getInt(KEY_ICON_STYLE, 0);
     }
 
     public static int pctToAlpha(int pct) {
@@ -62,13 +68,14 @@ public final class WidgetSettings {
     }
 
     public static void save(Context ctx, int bgPct, int watermarkPct, int panelPct,
-                            int textSizeMode, boolean showHourly) {
+                            int textSizeMode, boolean showHourly, int iconStyle) {
         prefs(ctx).edit()
                 .putInt(KEY_BG_ALPHA, bgPct)
                 .putInt(KEY_WATERMARK, watermarkPct)
                 .putInt(KEY_PANEL, panelPct)
                 .putInt(KEY_TEXT_SIZE, textSizeMode)
                 .putBoolean(KEY_SHOW_HOURLY, showHourly)
+                .putInt(KEY_ICON_STYLE, iconStyle)
                 .apply();
     }
 }

@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private SeekBar sbBg, sbWatermark, sbPanel;
     private TextView tvBgValue, tvWatermarkValue, tvPanelValue;
     private RadioGroup rgTextSize;
+    private RadioGroup rgIconStyle;
     private CheckBox cbHourly;
     private boolean bindingSettings = false;
 
@@ -76,6 +77,7 @@ public class MainActivity extends Activity {
         tvWatermarkValue = findViewById(R.id.tv_watermark_value);
         tvPanelValue = findViewById(R.id.tv_panel_value);
         rgTextSize = findViewById(R.id.rg_text_size);
+        rgIconStyle = findViewById(R.id.rg_icon_style);
         cbHourly = findViewById(R.id.cb_hourly);
         Button btnApply = findViewById(R.id.btn_apply_settings);
 
@@ -84,7 +86,11 @@ public class MainActivity extends Activity {
         sbWatermark.setProgress(WidgetSettings.watermarkPct(this));
         sbPanel.setProgress(WidgetSettings.panelPct(this));
         int mode = WidgetSettings.textSizeMode(this);
-        rgTextSize.check(mode == 1 ? R.id.rb_text_large : mode == 2 ? R.id.rb_text_xlarge : R.id.rb_text_std);
+        rgTextSize.check(mode == 1 ? R.id.rb_text_large : mode == 2 ? R.id.rb_text_xlarge
+                : mode == 3 ? R.id.rb_text_small : R.id.rb_text_std);
+        int iconStyle = WidgetSettings.iconStyle(this);
+        rgIconStyle.check(iconStyle == 1 ? R.id.rb_icon_bold : iconStyle == 2 ? R.id.rb_icon_line
+                : R.id.rb_icon_color);
         cbHourly.setChecked(WidgetSettings.showHourly(this));
         bindingSettings = false;
         updateSettingLabels();
@@ -105,6 +111,9 @@ public class MainActivity extends Activity {
         rgTextSize.setOnCheckedChangeListener((group, checkedId) -> {
             if (!bindingSettings) applySettings(true);
         });
+        rgIconStyle.setOnCheckedChangeListener((group, checkedId) -> {
+            if (!bindingSettings) applySettings(true);
+        });
         cbHourly.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (!bindingSettings) applySettings(true);
         });
@@ -121,13 +130,21 @@ public class MainActivity extends Activity {
         int id = rgTextSize.getCheckedRadioButtonId();
         if (id == R.id.rb_text_large) return 1;
         if (id == R.id.rb_text_xlarge) return 2;
+        if (id == R.id.rb_text_small) return 3;
+        return 0;
+    }
+
+    private int currentIconStyle() {
+        int id = rgIconStyle.getCheckedRadioButtonId();
+        if (id == R.id.rb_icon_bold) return 1;
+        if (id == R.id.rb_icon_line) return 2;
         return 0;
     }
 
     /** 設定を保存し、設置済みウィジェット全てへ即時再描画する (天気の再取得はしない)。 */
     private void applySettings(boolean toast) {
         WidgetSettings.save(this, sbBg.getProgress(), sbWatermark.getProgress(), sbPanel.getProgress(),
-                currentTextSizeMode(), cbHourly.isChecked());
+                currentTextSizeMode(), cbHourly.isChecked(), currentIconStyle());
         WeatherUpdater.rerenderAll(this);
         if (toast) {
             Toast.makeText(this, "設定をウィジェットに反映しました", Toast.LENGTH_SHORT).show();
