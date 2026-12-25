@@ -24,7 +24,7 @@
             android:layout_marginTop="4dp"
             android:textColor="#BFD9F2"
             android:textSize="12sp"
-            android:text="v0.4.2 / by wellvil" />
+            android:text="v0.4.3 / by wellvil" />
 
         <TextView
             android:id="@+id/tv_current"

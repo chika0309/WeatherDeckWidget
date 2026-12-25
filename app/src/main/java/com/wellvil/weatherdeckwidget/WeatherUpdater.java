@@ -538,14 +538,17 @@ public final class WeatherUpdater {
      * 湿度・風の行の長さに応じた縮小係数 (1行固定と併用)。
      * v0.4.1: ワイド大で「風 北 7.2m/s ↓」でも右端が省略されたため、
      * 閾値を早めて縮小を強めた (3文字の風向ではさらに長くなる)。
+     * v0.4.3: AI BOX ではウィジェット幅がスマホより狭く、「湿度 90% 風 北北西
+     * 7.6m/s ↓」(20字) でも省略されたため、さらに縮小を強めた。
      */
     static float detailLenFactor(String s) {
         int n = (s == null) ? 0 : s.length();
         if (n <= 15) return 1.0f;
-        if (n <= 18) return 0.92f;
-        if (n <= 21) return 0.85f;
-        if (n <= 24) return 0.78f;
-        return 0.70f;
+        if (n <= 17) return 0.90f;
+        if (n <= 19) return 0.82f;
+        if (n <= 21) return 0.75f;
+        if (n <= 24) return 0.70f;
+        return 0.64f;
     }
 
     /**
