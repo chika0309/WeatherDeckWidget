@@ -20,6 +20,18 @@ public class NotifyReceiver extends BroadcastReceiver {
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
                 || "android.intent.action.QUICKBOOT_POWERON".equals(action)) {
             NotifyScheduler.scheduleAll(appCtx);
+            // v0.4.4: 起動時にも1回取得しに行く (従来は次の30分チェーンまで
+            // 電源を切る前の天気が残り続けた)。起動直後はネットワークが
+            // まだ使えず失敗することが多いが、その場合は WeatherUpdater
+            // 側のリトライ (1分後〜) が引き継ぐ。
+            final PendingResult bootResult = goAsync();
+            new Thread(() -> {
+                try {
+                    WeatherUpdater.refreshBackground(appCtx);
+                } finally {
+                    bootResult.finish();
+                }
+            }).start();
             return;
         }
 
@@ -35,6 +47,10 @@ public class NotifyReceiver extends BroadcastReceiver {
             kind = "rain";
         } else if (NotifyScheduler.ACTION_WIDGET_REFRESH.equals(action)) {
             NotifyScheduler.scheduleWidgetRefresh(appCtx, NotifyScheduler.REFRESH_INTERVAL_MS); // 次の30分後
+            kind = "refresh";
+        } else if (NotifyScheduler.ACTION_WIDGET_RETRY.equals(action)) {
+            // v0.4.4: 取得失敗時のリトライ。再登録は refreshBackground 側の
+            // 成否で行う (成功=リセット、失敗=次のリトライ予約)。
             kind = "refresh";
         } else {
             return;

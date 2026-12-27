@@ -4,6 +4,7 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 
 import java.util.Calendar;
@@ -20,14 +21,25 @@ public final class NotifyScheduler {
     public static final String ACTION_EVENING = "com.wellvil.weatherdeckwidget.ACTION_NOTIFY_EVENING";
     public static final String ACTION_RAIN_CHECK = "com.wellvil.weatherdeckwidget.ACTION_RAIN_CHECK";
     public static final String ACTION_WIDGET_REFRESH = "com.wellvil.weatherdeckwidget.ACTION_WIDGET_REFRESH";
+    public static final String ACTION_WIDGET_RETRY = "com.wellvil.weatherdeckwidget.ACTION_WIDGET_RETRY";
 
     private static final int REQ_MORNING = 2001;
     private static final int REQ_EVENING = 2002;
     private static final int REQ_RAIN = 2003;
     private static final int REQ_REFRESH = 2004;
+    private static final int REQ_RETRY = 2005;
 
     public static final long RAIN_INTERVAL_MS = 60L * 60L * 1000L; // 1時間
     public static final long REFRESH_INTERVAL_MS = 30L * 60L * 1000L; // 30分
+
+    /**
+     * 取得失敗時のリトライ間隔 (v0.4.4)。起動直後はネットワークがまだ
+     * 使えず、接続が復活しても次の30分チェーンまで失敗が放置されていた。
+     * 失敗したら短い間隔からリトライし、尽きたら通常の30分チェーンに任せる。
+     * 回数は weather_cache の retry_count に数え、成功したらリセットする。
+     */
+    private static final long[] RETRY_DELAYS_MS = {60_000, 180_000, 300_000, 600_000};
+    private static final String KEY_RETRY_COUNT = "retry_count";
 
     private NotifyScheduler() {}
 
@@ -47,6 +59,22 @@ public final class NotifyScheduler {
     public static void scheduleWidgetRefresh(Context ctx, long delayMs) {
         long at = System.currentTimeMillis() + (delayMs > 0 ? delayMs : REFRESH_INTERVAL_MS);
         schedule(ctx, REQ_REFRESH, ACTION_WIDGET_REFRESH, at, false);
+    }
+
+    /** 取得に失敗した時に呼ぶ (v0.4.4)。次のリトライを予約し、回数を数える。 */
+    public static void scheduleWidgetRetry(Context ctx) {
+        SharedPreferences p = WeatherUpdater.prefs(ctx);
+        int count = p.getInt(KEY_RETRY_COUNT, 0);
+        if (count >= RETRY_DELAYS_MS.length) return;
+        p.edit().putInt(KEY_RETRY_COUNT, count + 1).apply();
+        long at = System.currentTimeMillis() + RETRY_DELAYS_MS[count];
+        schedule(ctx, REQ_RETRY, ACTION_WIDGET_RETRY, at, false);
+    }
+
+    /** 取得に成功した時に呼ぶ (v0.4.4)。リトライを止めて回数をリセットする。 */
+    public static void resetWidgetRetry(Context ctx) {
+        WeatherUpdater.prefs(ctx).edit().putInt(KEY_RETRY_COUNT, 0).apply();
+        cancel(ctx, REQ_RETRY, ACTION_WIDGET_RETRY);
     }
 
     public static void scheduleMorning(Context ctx) {

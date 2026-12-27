@@ -208,8 +208,12 @@ public final class WeatherUpdater {
         }
         boolean ok = fetchAndStore(ctx, r.location);
         if (!ok) {
+            // v0.4.4: 起動直後や接続復活直後の失敗を取りこぼさないよう、
+            // 短い間隔のリトライを予約しておく (上限あり)
+            NotifyScheduler.scheduleWidgetRetry(ctx);
             renderAll(ctx, RenderState.FAILED);
         } else {
+            NotifyScheduler.resetWidgetRetry(ctx);
             renderAll(ctx, r.stale ? RenderState.STALE_LOCATION : RenderState.OK);
         }
     }
@@ -236,7 +240,11 @@ public final class WeatherUpdater {
             prefs(ctx).edit().putLong("loc_at", locAtBefore).apply();
         }
         if (ok) {
+            NotifyScheduler.resetWidgetRetry(ctx);
             renderAll(ctx, RenderState.OK);
+        } else {
+            // v0.4.4: 失敗を次の30分チェーンまで放置せず、リトライを予約する
+            NotifyScheduler.scheduleWidgetRetry(ctx);
         }
     }
 
