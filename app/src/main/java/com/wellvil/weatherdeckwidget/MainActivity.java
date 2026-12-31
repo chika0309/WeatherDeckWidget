@@ -34,6 +34,9 @@ public class MainActivity extends Activity {
     private CheckBox cbMorning, cbEvening, cbRain;
     private boolean bindingNotify = false;
 
+    private TextView tvVersion, tvUpdateStatus, tvUpdateUrl;
+    private Button btnCheckUpdate, btnOpenRelease;
+
     private SeekBar sbBg, sbWatermark, sbPanel;
     private TextView tvBgValue, tvWatermarkValue, tvPanelValue;
     private RadioGroup rgTextSize;
@@ -54,6 +57,9 @@ public class MainActivity extends Activity {
                         Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION));
         btnUpdate.setOnClickListener(v -> doUpdate());
 
+        bindUpdateUi();
+        UpdateChecker.maybeCheckAsync(this);
+
         bindSettingsUi();
         bindNotifyUi();
         NotifyHelper.createChannels(this);
@@ -65,6 +71,59 @@ public class MainActivity extends Activity {
         } else {
             doUpdate();
         }
+    }
+
+    // ---------- アップデート確認 (v0.5.1) ----------
+
+    private void bindUpdateUi() {
+        tvVersion = findViewById(R.id.tv_version);
+        tvVersion.setText("v" + UpdateChecker.currentVersion(this) + " / by wellvil");
+        tvUpdateStatus = findViewById(R.id.tv_update_status);
+        tvUpdateUrl = findViewById(R.id.tv_update_url);
+        btnCheckUpdate = findViewById(R.id.btn_check_update);
+        btnOpenRelease = findViewById(R.id.btn_open_release);
+        btnCheckUpdate.setOnClickListener(v -> {
+            btnCheckUpdate.setEnabled(false);
+            btnCheckUpdate.setText("確認中…");
+            UpdateChecker.checkNowAsync(this, () -> runOnUiThread(() -> {
+                btnCheckUpdate.setEnabled(true);
+                btnCheckUpdate.setText("アップデートを確認");
+                refreshUpdateUi();
+                Toast.makeText(this, UpdateChecker.hasUpdate(this)
+                                ? "新しいバージョン v" + UpdateChecker.latestVersion(this) + " があります"
+                                : "確認しました（最新の状態です）",
+                        Toast.LENGTH_LONG).show();
+            }));
+        });
+        btnOpenRelease.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse(UpdateChecker.latestUrl(this))));
+            } catch (Exception e) {
+                Toast.makeText(this, "開けるブラウザがありません。下に表示のアドレスを使ってください",
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+        refreshUpdateUi();
+    }
+
+    private void refreshUpdateUi() {
+        if (tvUpdateStatus == null) return;
+        String cur = UpdateChecker.currentVersion(this);
+        if (UpdateChecker.hasUpdate(this)) {
+            tvUpdateStatus.setText("新しいバージョン v" + UpdateChecker.latestVersion(this)
+                    + " があります（現在の版は v" + cur + "）");
+            tvUpdateStatus.setTextColor(0xFFFFC107);
+        } else if (UpdateChecker.lastCheckAt(this) > 0) {
+            String when = new SimpleDateFormat("M/d HH:mm", Locale.JAPAN)
+                    .format(new Date(UpdateChecker.lastCheckAt(this)));
+            tvUpdateStatus.setText("アップデート: 最新版です（v" + cur + "、" + when + " 確認）");
+            tvUpdateStatus.setTextColor(0xFFFFFFFF);
+        } else {
+            tvUpdateStatus.setText("アップデート: まだ確認していません");
+            tvUpdateStatus.setTextColor(0xFFFFFFFF);
+        }
+        tvUpdateUrl.setText(UpdateChecker.latestUrl(this));
     }
 
     // ---------- 見た目設定 ----------
@@ -315,6 +374,7 @@ public class MainActivity extends Activity {
         super.onResume();
         refreshUi();
         refreshNotifyStatus();
+        refreshUpdateUi();
     }
 
     @Override

@@ -215,6 +215,8 @@ public final class WeatherUpdater {
         } else {
             NotifyScheduler.resetWidgetRetry(ctx);
             renderAll(ctx, r.stale ? RenderState.STALE_LOCATION : RenderState.OK);
+            // v0.5.1: 天気取得の成功に相乗りしてアップデート確認 (間隔制限つき)
+            UpdateChecker.maybeCheckAsync(ctx);
         }
     }
 
@@ -242,6 +244,8 @@ public final class WeatherUpdater {
         if (ok) {
             NotifyScheduler.resetWidgetRetry(ctx);
             renderAll(ctx, RenderState.OK);
+            // v0.5.1: 天気取得の成功に相乗りしてアップデート確認 (間隔制限つき)
+            UpdateChecker.maybeCheckAsync(ctx);
         } else {
             // v0.4.4: 失敗を次の30分チェーンまで放置せず、リトライを予約する
             NotifyScheduler.scheduleWidgetRetry(ctx);
@@ -457,7 +461,12 @@ public final class WeatherUpdater {
 
         // クリック割当 (v0.5.0): 本体=詳細画面 / ⚙=設定 / ↻=その場で再取得
         setClickToDetail(ctx, views);
-        if (kind != Kind.MINI) setClickToSettings(ctx, views);
+        if (kind != Kind.MINI) {
+            setClickToSettings(ctx, views);
+            // v0.5.1: 新しい版がある間は ⚙ を金色にして知らせる (通知の代わり)
+            views.setTextColor(R.id.btn_settings,
+                    UpdateChecker.hasUpdate(ctx) ? 0xFFFFC107 : 0xFFFFFFFF);
+        }
         setClickToRefresh(ctx, views, kind);
         views.setTextViewText(R.id.btn_refresh, fetching ? "…" : "↻");
 

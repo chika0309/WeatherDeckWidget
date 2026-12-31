@@ -19,12 +19,13 @@
             android:text="WeatherDeck Widget" />
 
         <TextView
+            android:id="@+id/tv_version"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:textColor="#BFD9F2"
             android:textSize="12sp"
-            android:text="v0.4.3 / by wellvil" />
+            android:text="v- / by wellvil" />
 
         <TextView
             android:id="@+id/tv_current"
@@ -50,6 +51,46 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="今すぐ更新（現在位置を測位して取得）" />
+
+        <TextView
+            android:id="@+id/tv_update_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:text="アップデート: まだ確認していません" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_check_update"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="アップデートを確認" />
+
+            <Button
+                android:id="@+id/btn_open_release"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="1"
+                android:text="ダウンロードページを開く" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_update_url"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#BFD9F2"
+            android:textSize="12sp"
+            android:text="https://github.com/chika0309/WeatherDeckWidget/releases/latest" />
 
         <TextView
             android:layout_width="wrap_content"
