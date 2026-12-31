@@ -256,13 +256,17 @@ public final class WeatherUpdater {
     /** @return 成功したら true。成功時はキャッシュへ保存する。 */
     public static boolean fetchAndStore(Context ctx, Location loc) {
         try {
+            // v0.5.0: 詳細画面用に取得範囲を拡張 (体感温度・気圧、時間ごとの
+            // 降水量・風速、7日分の日別に降水量と日の出・日の入りを追加)。
+            // ウィジェットが使う項目は従来どおりで、保存形式も前方互換に
+            // 末尾へ項目を足すだけにしてある。
             String urlStr = "https://api.open-meteo.com/v1/forecast"
                     + "?latitude=" + loc.getLatitude()
                     + "&longitude=" + loc.getLongitude()
-                    + "&current=temperature_2m,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m"
-                    + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day"
-                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-                    + "&timezone=auto&forecast_days=3";
+                    + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,pressure_msl"
+                    + "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,wind_speed_10m,is_day"
+                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
+                    + "&timezone=auto&forecast_days=7";
             HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
@@ -284,28 +288,49 @@ public final class WeatherUpdater {
             e.putInt("is_day", cur.optInt("is_day", 1));
             e.putFloat("wind_speed", (float) cur.getDouble("wind_speed_10m"));
             e.putFloat("wind_dir", (float) cur.getDouble("wind_direction_10m"));
+            // v0.5.0: 詳細画面用 (体感温度と気圧)。無い応答では気温と 0 で代替。
+            e.putFloat("feels", (float) cur.optDouble("apparent_temperature",
+                    cur.getDouble("temperature_2m")));
+            e.putFloat("pressure", (float) cur.optDouble("pressure_msl", 0));
             e.putString("place", resolvePlaceName(ctx, loc));
             e.putLong("fetched_at", System.currentTimeMillis());
             e.putFloat("lat", (float) loc.getLatitude());
             e.putFloat("lon", (float) loc.getLongitude());
             e.putLong("loc_at", System.currentTimeMillis());
 
-            // daily (今日・明日・明後日) も保存する (定期通知と共用)
+            // daily を保存する (v0.5.0: 7日分、日付・降水量・日の出/日の入り付き。
+            // 形式: yyyy-MM-dd|code|max|min|pop|降水量|日の出|日の入り)
             JSONObject daily = root.optJSONObject("daily");
             if (daily != null) {
                 try {
+                    JSONArray dTime = daily.getJSONArray("time");
                     JSONArray dCodes = daily.getJSONArray("weather_code");
                     JSONArray dMax = daily.getJSONArray("temperature_2m_max");
                     JSONArray dMin = daily.getJSONArray("temperature_2m_min");
                     JSONArray dPop = daily.optJSONArray("precipitation_probability_max");
+                    JSONArray dSum = daily.optJSONArray("precipitation_sum");
+                    JSONArray dRise = daily.optJSONArray("sunrise");
+                    JSONArray dSet = daily.optJSONArray("sunset");
                     StringBuilder dEnc = new StringBuilder();
                     for (int i = 0; i < dCodes.length(); i++) {
                         int dp = (dPop != null && !dPop.isNull(i)) ? dPop.getInt(i) : -1;
+                        String sum = (dSum != null && !dSum.isNull(i))
+                                ? String.format(Locale.US, "%.1f", dSum.getDouble(i)) : "";
+                        String rise = (dRise != null && !dRise.isNull(i)
+                                && dRise.getString(i).length() >= 16)
+                                ? dRise.getString(i).substring(11, 16) : "";
+                        String set = (dSet != null && !dSet.isNull(i)
+                                && dSet.getString(i).length() >= 16)
+                                ? dSet.getString(i).substring(11, 16) : "";
                         if (dEnc.length() > 0) dEnc.append(';');
-                        dEnc.append(dCodes.getInt(i)).append('|')
+                        dEnc.append(dTime.getString(i)).append('|')
+                                .append(dCodes.getInt(i)).append('|')
                                 .append(String.format(Locale.US, "%.1f", dMax.getDouble(i))).append('|')
                                 .append(String.format(Locale.US, "%.1f", dMin.getDouble(i))).append('|')
-                                .append(dp);
+                                .append(dp).append('|')
+                                .append(sum).append('|')
+                                .append(rise).append('|')
+                                .append(set);
                     }
                     e.putString("daily", dEnc.toString());
                 } catch (Exception ignored) {
@@ -318,19 +343,32 @@ public final class WeatherUpdater {
             JSONArray codes = hourly.getJSONArray("weather_code");
             JSONArray pops = hourly.optJSONArray("precipitation_probability");
             JSONArray days = hourly.optJSONArray("is_day");
+            // v0.5.0: 詳細画面用に降水量・風速・日付も末尾へ足す
+            // (ウィジェットは先頭5項目だけを読むので影響なし)。
+            // 形式: HH|code|temp|pop|isDay|降水量|風速|MM/dd
+            JSONArray precips = hourly.optJSONArray("precipitation");
+            JSONArray winds = hourly.optJSONArray("wind_speed_10m");
             String curHourPrefix = cur.getString("time").substring(0, 13);
             StringBuilder enc = new StringBuilder();
             int count = 0;
-            for (int i = 0; i < times.length() && count < 6; i++) {
+            // v0.5.0: 保存は次の24時間分 (ウィジェット表示は先頭6件)
+            for (int i = 0; i < times.length() && count < 24; i++) {
                 String t = times.getString(i);
                 if (t.substring(0, 13).compareTo(curHourPrefix) <= 0) continue;
                 int pop = (pops != null && !pops.isNull(i)) ? pops.getInt(i) : -1;
                 int isDay = (days != null && !days.isNull(i)) ? days.getInt(i) : 1;
+                String precip = (precips != null && !precips.isNull(i))
+                        ? String.format(Locale.US, "%.1f", precips.getDouble(i)) : "";
+                String wind = (winds != null && !winds.isNull(i))
+                        ? String.format(Locale.US, "%.0f", winds.getDouble(i)) : "";
                 if (enc.length() > 0) enc.append(';');
                 enc.append(t.substring(11, 13)).append('|')
                         .append(codes.getInt(i)).append('|')
                         .append(String.format(Locale.US, "%.1f", temps.getDouble(i))).append('|')
-                        .append(pop).append('|').append(isDay);
+                        .append(pop).append('|').append(isDay).append('|')
+                        .append(precip).append('|')
+                        .append(wind).append('|')
+                        .append(t.substring(5, 7)).append('/').append(t.substring(8, 10));
                 count++;
             }
             e.putString("hourly", enc.toString());
@@ -417,8 +455,9 @@ public final class WeatherUpdater {
         boolean fetching = state == RenderState.FETCHING;
         int iconStyle = WidgetSettings.iconStyle(ctx);
 
-        // クリック割当: 本体=アプリを開く / ↻ボタン=その場で再取得
-        setClickToActivity(ctx, views);
+        // クリック割当 (v0.5.0): 本体=詳細画面 / ⚙=設定 / ↻=その場で再取得
+        setClickToDetail(ctx, views);
+        if (kind != Kind.MINI) setClickToSettings(ctx, views);
         setClickToRefresh(ctx, views, kind);
         views.setTextViewText(R.id.btn_refresh, fetching ? "…" : "↻");
 
@@ -432,9 +471,9 @@ public final class WeatherUpdater {
             String condText, detailText;
             if (state == RenderState.NO_LOCATION) {
                 condText = "位置情報が必要です";
-                detailText = "タップしてアプリを開き、位置情報を許可してください";
+                detailText = "詳細画面の案内に従って、位置情報を許可してください";
                 views.setTextViewText(R.id.tv_place, "位置未取得");
-                views.setTextViewText(R.id.tv_status, "本体タップでアプリを開く ／ ↻で再取得");
+                views.setTextViewText(R.id.tv_status, "本体タップで詳細 ／ ↻で再取得");
             } else if (fetching) {
                 condText = "取得中…";
                 detailText = "現在位置と天気を取得しています";
@@ -444,7 +483,7 @@ public final class WeatherUpdater {
                 condText = "天気を取得できませんでした";
                 detailText = "↻ボタンで再取得してください";
                 views.setTextViewText(R.id.tv_place, "取得失敗");
-                views.setTextViewText(R.id.tv_status, "↻で再取得 ／ 本体タップでアプリを開く");
+                views.setTextViewText(R.id.tv_status, "↻で再取得 ／ 本体タップで詳細");
             }
             views.setTextViewText(R.id.tv_condition, condText);
             views.setTextViewText(R.id.tv_detail, detailText);
@@ -493,7 +532,9 @@ public final class WeatherUpdater {
         } else if (state == RenderState.STALE_LOCATION) {
             views.setTextViewText(R.id.tv_status, "測位できず前回の位置で取得 ・ ↻で再取得");
         } else {
-            views.setTextViewText(R.id.tv_status, "↻で再取得 ／ 本体タップで設定");
+            views.setTextViewText(R.id.tv_status, kind == Kind.MINI
+                    ? "↻で再取得 ／ 本体タップで詳細"
+                    : "↻で再取得 ／ 本体タップで詳細 ／ ⚙で設定");
         }
 
         if (kind.hasHourly()) {
@@ -657,12 +698,21 @@ public final class WeatherUpdater {
         views.setOnClickPendingIntent(R.id.btn_refresh, pi);
     }
 
-    /** 本体タップ: アプリ (設定画面) を開く。再取得は走らない。 */
-    private static void setClickToActivity(Context ctx, RemoteViews views) {
-        Intent intent = new Intent(ctx, MainActivity.class);
+    /** 本体タップ: 天気の詳細画面を開く (v0.5.0)。再取得は走らない。 */
+    private static void setClickToDetail(Context ctx, RemoteViews views) {
+        Intent intent = new Intent(ctx, WeatherDetailActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_root, pi);
+    }
+
+    /** ⚙ボタン: 設定画面 (MainActivity) を開く (v0.5.0)。ミニにはボタン自体が無い。 */
+    private static void setClickToSettings(Context ctx, RemoteViews views) {
+        Intent intent = new Intent(ctx, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 1, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        views.setOnClickPendingIntent(R.id.btn_settings, pi);
     }
 }

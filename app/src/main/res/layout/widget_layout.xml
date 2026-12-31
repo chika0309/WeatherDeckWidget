@@ -62,6 +62,17 @@
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:text="↻" />
+            <TextView
+                android:id="@+id/btn_settings"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bg_band"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:text="⚙" />
         </LinearLayout>
 
         <LinearLayout
@@ -178,6 +189,6 @@
             android:layout_marginTop="2dp"
             android:textColor="#E8F1FA"
             android:textSize="9sp"
-            android:text="↻で再取得 ／ 本体タップで設定" />
+            android:text="↻で再取得 ／ 本体タップで詳細 ／ ⚙で設定" />
     </LinearLayout>
 </FrameLayout>

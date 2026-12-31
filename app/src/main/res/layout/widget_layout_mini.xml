@@ -125,6 +125,6 @@
             android:layout_marginTop="2dp"
             android:textColor="#E8F1FA"
             android:textSize="8sp"
-            android:text="↻で再取得 ／ 本体タップで設定" />
+            android:text="↻で再取得 ／ 本体タップで詳細" />
     </LinearLayout>
 </FrameLayout>

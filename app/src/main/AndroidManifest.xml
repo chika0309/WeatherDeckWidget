@@ -29,6 +29,12 @@
             </intent-filter>
         </activity>
 
+        <!-- v0.5.0: 天気の詳細画面 (ウィジェットの本体タップで開く) -->
+        <activity
+            android:name=".WeatherDetailActivity"
+            android:exported="false"
+            android:label="天気の詳細" />
+
         <receiver
             android:name=".NotifyReceiver"
             android:exported="false">
