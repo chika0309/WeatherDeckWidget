@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------- アップデート確認 (v0.5.1) ----------
+    // ---------- アップデート確認 (v0.5.1、v0.5.3 で失敗表示と照会方式を修正) ----------
 
     private void bindUpdateUi() {
         tvVersion = findViewById(R.id.tv_version);
@@ -89,10 +89,16 @@ public class MainActivity extends Activity {
                 btnCheckUpdate.setEnabled(true);
                 btnCheckUpdate.setText("アップデートを確認");
                 refreshUpdateUi();
-                Toast.makeText(this, UpdateChecker.hasUpdate(this)
-                                ? "新しいバージョン v" + UpdateChecker.latestVersion(this) + " があります"
-                                : "確認しました（最新の状態です）",
-                        Toast.LENGTH_LONG).show();
+                // v0.5.3: 照会に失敗した時は「最新の状態です」と誤表示しない
+                String msg;
+                if (UpdateChecker.lastResult(this) == UpdateChecker.RESULT_FAIL) {
+                    msg = "確認できませんでした（通信エラー）。時間をおいて再度お試しください";
+                } else if (UpdateChecker.hasUpdate(this)) {
+                    msg = "新しいバージョン v" + UpdateChecker.latestVersion(this) + " があります";
+                } else {
+                    msg = "確認しました（最新の状態です）";
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
             }));
         });
         btnOpenRelease.setOnClickListener(v -> {
@@ -110,7 +116,18 @@ public class MainActivity extends Activity {
     private void refreshUpdateUi() {
         if (tvUpdateStatus == null) return;
         String cur = UpdateChecker.currentVersion(this);
-        if (UpdateChecker.hasUpdate(this)) {
+        if (UpdateChecker.lastResult(this) == UpdateChecker.RESULT_FAIL) {
+            // v0.5.3: 直近の照会が失敗なら、失敗と理由が分かる表示にする
+            long at = UpdateChecker.lastFailAt(this) > 0
+                    ? UpdateChecker.lastFailAt(this) : UpdateChecker.lastCheckAt(this);
+            String when = new SimpleDateFormat("M/d HH:mm", Locale.JAPAN)
+                    .format(new Date(at));
+            int code = UpdateChecker.lastHttpCode(this);
+            tvUpdateStatus.setText("アップデート: 確認できませんでした（" + when + "、"
+                    + (code > 0 ? "HTTP " + code : "通信エラー")
+                    + "）。時間をおいて「アップデートを確認」を押してください。");
+            tvUpdateStatus.setTextColor(0xFFFFFFFF);
+        } else if (UpdateChecker.hasUpdate(this)) {
             tvUpdateStatus.setText("新しいバージョン v" + UpdateChecker.latestVersion(this)
                     + " があります（現在の版は v" + cur + "）");
             tvUpdateStatus.setTextColor(0xFFFFC107);
