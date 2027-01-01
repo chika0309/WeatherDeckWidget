@@ -11,10 +11,15 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,7 +45,7 @@ public class MainActivity extends Activity {
     private SeekBar sbBg, sbWatermark, sbPanel;
     private TextView tvBgValue, tvWatermarkValue, tvPanelValue;
     private RadioGroup rgTextSize;
-    private RadioGroup rgIconStyle;
+    private Spinner spIconStyle;
     private CheckBox cbHourly;
     private boolean bindingSettings = false;
 
@@ -153,7 +158,7 @@ public class MainActivity extends Activity {
         tvWatermarkValue = findViewById(R.id.tv_watermark_value);
         tvPanelValue = findViewById(R.id.tv_panel_value);
         rgTextSize = findViewById(R.id.rg_text_size);
-        rgIconStyle = findViewById(R.id.rg_icon_style);
+        spIconStyle = findViewById(R.id.sp_icon_style);
         cbHourly = findViewById(R.id.cb_hourly);
         Button btnApply = findViewById(R.id.btn_apply_settings);
 
@@ -164,9 +169,22 @@ public class MainActivity extends Activity {
         int mode = WidgetSettings.textSizeMode(this);
         rgTextSize.check(mode == 1 ? R.id.rb_text_large : mode == 2 ? R.id.rb_text_xlarge
                 : mode == 3 ? R.id.rb_text_small : R.id.rb_text_std);
-        int iconStyle = WidgetSettings.iconStyle(this);
-        rgIconStyle.check(iconStyle == 1 ? R.id.rb_icon_bold : iconStyle == 2 ? R.id.rb_icon_line
-                : iconStyle == 3 ? R.id.rb_icon_soft : R.id.rb_icon_color);
+        // 天気アイコンのパターン (v0.5.4 でプルダウン化。項目順 = icon_style の値 0〜3)
+        String[] iconNames = {"カラー", "ピクトグラム", "ドット絵", "ソフト3D"};
+        ArrayAdapter<String> iconAdapter = new ArrayAdapter<String>(
+                this, android.R.layout.simple_spinner_item, iconNames) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                // 閉じた状態は濃色の画面背景に合わせ白文字にする
+                TextView tv = (TextView) super.getView(position, convertView, parent);
+                tv.setTextColor(0xFFFFFFFF);
+                tv.setTextSize(14f);
+                return tv;
+            }
+        };
+        iconAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spIconStyle.setAdapter(iconAdapter);
+        spIconStyle.setSelection(WidgetSettings.iconStyle(this));
         cbHourly.setChecked(WidgetSettings.showHourly(this));
         bindingSettings = false;
         updateSettingLabels();
@@ -187,8 +205,19 @@ public class MainActivity extends Activity {
         rgTextSize.setOnCheckedChangeListener((group, checkedId) -> {
             if (!bindingSettings) applySettings(true);
         });
-        rgIconStyle.setOnCheckedChangeListener((group, checkedId) -> {
-            if (!bindingSettings) applySettings(true);
+        spIconStyle.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (bindingSettings) return;
+                // Spinner は画面表示時にも初回コールバックが来るため、
+                // 保存済みの値と同じ選択は「変更なし」として流す
+                if (position == WidgetSettings.iconStyle(MainActivity.this)) return;
+                applySettings(true);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
         });
         cbHourly.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (!bindingSettings) applySettings(true);
@@ -211,11 +240,9 @@ public class MainActivity extends Activity {
     }
 
     private int currentIconStyle() {
-        int id = rgIconStyle.getCheckedRadioButtonId();
-        if (id == R.id.rb_icon_bold) return 1;
-        if (id == R.id.rb_icon_line) return 2;
-        if (id == R.id.rb_icon_soft) return 3;
-        return 0;
+        // プルダウンの項目順が icon_style の値 0〜3 と一致している
+        int pos = spIconStyle.getSelectedItemPosition();
+        return (pos >= 0 && pos <= 3) ? pos : 0;
     }
 
     /** 設定を保存し、設置済みウィジェット全てへ即時再描画する (天気の再取得はしない)。 */

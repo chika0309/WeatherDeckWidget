@@ -5,7 +5,7 @@
 天気アイコンは大きく表示され、背景にも大きく薄く重ねて表示されるので、離れた場所からでも天気が分かります。
 車載 AI BOX（NEXGIA DRIVE）でも、Android スマホでも使えます。
 
-- バージョン: v0.5.2
+- バージョン: v0.5.4
 - パッケージ名: com.wellvil.weatherdeckwidget
 - 作者: wellvil
 
@@ -40,7 +40,7 @@
 
 ## インストール手順
 
-1. APK ファイル（WeatherDeckWidget-v0.5.2.apk）を端末にダウンロードします。
+1. APK ファイル（WeatherDeckWidget-v0.5.4.apk）を端末にダウンロードします。
    - 車載 AI BOX へは、Google Drive 経由や USB メモリで渡す方法が確実です。
 2. APK を開いてインストールします。
    - 「提供元不明のアプリ」の確認が出た場合は、許可して続けてください。

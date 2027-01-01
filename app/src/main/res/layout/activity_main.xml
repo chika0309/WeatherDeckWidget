@@ -199,39 +199,11 @@
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:text="天気アイコンのパターン" />
-        <RadioGroup
-            android:id="@+id/rg_icon_style"
+        <Spinner
+            android:id="@+id/sp_icon_style"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <RadioButton
-                android:id="@+id/rb_icon_color"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#FFFFFF"
-                android:text="カラー" />
-            <RadioButton
-                android:id="@+id/rb_icon_bold"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="16dp"
-                android:textColor="#FFFFFF"
-                android:text="ピクトグラム" />
-            <RadioButton
-                android:id="@+id/rb_icon_line"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="16dp"
-                android:textColor="#FFFFFF"
-                android:text="ドット絵" />
-            <RadioButton
-                android:id="@+id/rb_icon_soft"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="16dp"
-                android:textColor="#FFFFFF"
-                android:text="ソフト3D" />
-        </RadioGroup>
+            android:layout_marginTop="4dp" />
 
         <CheckBox
             android:id="@+id/cb_hourly"
