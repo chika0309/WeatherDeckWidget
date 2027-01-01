@@ -18,6 +18,9 @@ import android.graphics.RectF;
  *   0 = カラー (フラットな色付きイラスト)
  *   1 = ピクトグラム (白一色の太いシルエット。テレビの天気記号のような絵記号)
  *   2 = ドット絵 (カラー版を小さく描いて拡大した、レトロなピクセル画)
+ *   3 = ソフト3D (v0.5.2 で追加。パステル色のグラデーションと柔らかい影で、
+ *       粘土細工のようにぷっくり見せる。市販アイコンセットのイメージを
+ *       参考に、描画コードでアレンジしたもの)
  * v0.4.1 の「はっきり」「ライン」は、色違い・線違いの小手先の差でしかなかったため、
  * v0.4.2 で見た目そのものが異なる2パターンに作り替えた (設定値は 1/2 のまま)。
  */
@@ -26,6 +29,7 @@ public final class IconDrawer {
     public static final int STYLE_COLOR = 0;
     public static final int STYLE_PICT = 1;
     public static final int STYLE_PIXEL = 2;
+    public static final int STYLE_SOFT = 3;
 
     /** ドット絵の粗さ (この解像度で描いて拡大する)。 */
     private static final int PIXEL_GRID = 22;
@@ -59,6 +63,10 @@ public final class IconDrawer {
         c.scale(s, s);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setAlpha(alpha);
+        if (style == STYLE_SOFT) {
+            drawSoft(c, p, cat, isDay, alpha);
+            return bmp;
+        }
         boolean pict = style == STYLE_PICT;
 
         switch (cat) {
@@ -116,6 +124,201 @@ public final class IconDrawer {
                 break;
         }
         return bmp;
+    }
+
+    // ===== ソフト3D (STYLE_SOFT) =====
+    // グラデーションの色には alpha を織り込み、Paint 側の alpha は 255 に戻して使う
+    // (シェーダー描画で二重に薄くなるのを防ぐ)。
+
+    private static void drawSoft(Canvas c, Paint p, WeatherCodes.Cat cat, boolean isDay, int alpha) {
+        switch (cat) {
+            case CLEAR:
+                if (isDay) {
+                    softSun(c, p, 50, 50, 25, alpha);
+                } else {
+                    softMoon(c, p, 46, 52, 27, alpha);
+                    softStar(c, p, 75, 25, 7, alpha);
+                    softStar(c, p, 83, 47, 5, alpha);
+                }
+                break;
+            case PARTLY:
+                if (isDay) softSun(c, p, 66, 30, 15, alpha);
+                else softMoon(c, p, 68, 29, 15, alpha);
+                softCloud(c, p, 45, 62, 37, alpha);
+                break;
+            case CLOUD:
+                softCloud(c, p, 50, 54, 43, alpha);
+                break;
+            case FOG:
+                softCloud(c, p, 50, 40, 33, alpha);
+                softFogLines(c, p, alpha);
+                break;
+            case DRIZZLE:
+                softCloud(c, p, 50, 40, 35, alpha);
+                softDrop(c, p, 32, 80, 7, alpha);
+                softDrop(c, p, 50, 83, 7, alpha);
+                softDrop(c, p, 68, 80, 7, alpha);
+                break;
+            case RAIN:
+                softCloud(c, p, 50, 37, 35, alpha);
+                softDrop(c, p, 50, 79, 15, alpha);
+                break;
+            case RAIN_SNOW:
+                softCloud(c, p, 50, 36, 33, alpha);
+                softDrop(c, p, 33, 80, 12, alpha);
+                drawCrystal(c, p, 68, 80, 12, Color.rgb(174, 226, 255), alpha, 6f, false);
+                break;
+            case SNOW:
+                softCloud(c, p, 50, 37, 35, alpha);
+                drawCrystal(c, p, 50, 79, 14, Color.rgb(174, 226, 255), alpha, 6.5f, false);
+                break;
+            case HEAVY_SNOW:
+                softCloud(c, p, 50, 33, 35, alpha);
+                drawCrystal(c, p, 36, 74, 13, Color.rgb(174, 226, 255), alpha, 7.5f, false);
+                drawCrystal(c, p, 65, 78, 11, Color.rgb(174, 226, 255), alpha, 7.5f, false);
+                p.setStyle(Paint.Style.STROKE);
+                p.setColor(Color.WHITE);
+                p.setAlpha(alpha);
+                p.setStrokeWidth(6f);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                c.drawLine(18, 95, 82, 95, p);
+                break;
+            case THUNDER:
+                softCloud(c, p, 50, 37, 35, alpha);
+                softBolt(c, p, alpha);
+                break;
+            default:
+                softCloud(c, p, 50, 54, 40, alpha);
+                break;
+        }
+    }
+
+    /** ぷっくりした雲。柔らかい影→縦グラデーションの本体、の順に描く。 */
+    private static void softCloud(Canvas c, Paint p, float cx, float cy, float w, int alpha) {
+        float h = w * 0.62f;
+        // 影 (少し下にずらした同形シルエット)
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.argb((int) (alpha * 0.28f), 58, 96, 140));
+        p.setAlpha(255);
+        cloudSilhouette(c, p, cx, cy + 3f, w, h);
+        // 本体 (上が白、下が水色のグラデーション)
+        p.setShader(new android.graphics.LinearGradient(0, cy - h * 0.55f, 0, cy + h * 0.55f,
+                Color.argb(alpha, 255, 255, 255), Color.argb(alpha, 164, 203, 240),
+                android.graphics.Shader.TileMode.CLAMP));
+        cloudSilhouette(c, p, cx, cy, w, h);
+        p.setShader(null);
+    }
+
+    private static void cloudSilhouette(Canvas c, Paint p, float cx, float cy, float w, float h) {
+        c.drawCircle(cx - w * 0.28f, cy + h * 0.18f, w * 0.30f, p);
+        c.drawCircle(cx + w * 0.05f, cy - h * 0.12f, w * 0.38f, p);
+        c.drawCircle(cx + w * 0.32f, cy + h * 0.18f, w * 0.27f, p);
+        RectF base = new RectF(cx - w * 0.55f, cy + h * 0.05f, cx + w * 0.58f, cy + h * 0.48f);
+        c.drawRoundRect(base, h * 0.24f, h * 0.24f, p);
+    }
+
+    /** 丸みのある太陽。太い光条＋中心が明るい放射グラデーション。 */
+    private static void softSun(Canvas c, Paint p, float cx, float cy, float r, int alpha) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setColor(Color.argb(alpha, 255, 176, 66));
+        p.setAlpha(255);
+        p.setStrokeWidth(r * 0.34f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.toRadians(i * 45 + 22);
+            float x1 = cx + (float) Math.cos(a) * (r + 4);
+            float y1 = cy + (float) Math.sin(a) * (r + 4);
+            float x2 = cx + (float) Math.cos(a) * (r + 11);
+            float y2 = cy + (float) Math.sin(a) * (r + 11);
+            c.drawLine(x1, y1, x2, y2, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.RadialGradient(cx - r * 0.3f, cy - r * 0.3f, r * 1.6f,
+                Color.argb(alpha, 255, 240, 150), Color.argb(alpha, 255, 178, 44),
+                android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, r, p);
+        p.setShader(null);
+    }
+
+    /** 黄色い三日月 (グラデーション)。 */
+    private static void softMoon(Canvas c, Paint p, float cx, float cy, float r, int alpha) {
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.LinearGradient(cx, cy - r, cx, cy + r,
+                Color.argb(alpha, 255, 243, 176), Color.argb(alpha, 255, 201, 60),
+                android.graphics.Shader.TileMode.CLAMP));
+        p.setAlpha(255);
+        c.drawCircle(cx, cy, r, p);
+        p.setShader(null);
+        Paint clear = new Paint(Paint.ANTI_ALIAS_FLAG);
+        clear.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        c.drawCircle(cx + r * 0.55f, cy - r * 0.45f, r * 0.82f, clear);
+    }
+
+    /** 4方向に尖った小さな星 (キラキラ)。 */
+    private static void softStar(Canvas c, Paint p, float cx, float cy, float s, int alpha) {
+        Path path = new Path();
+        path.moveTo(cx, cy - s);
+        path.quadTo(cx + s * 0.14f, cy - s * 0.14f, cx + s, cy);
+        path.quadTo(cx + s * 0.14f, cy + s * 0.14f, cx, cy + s);
+        path.quadTo(cx - s * 0.14f, cy + s * 0.14f, cx - s, cy);
+        path.quadTo(cx - s * 0.14f, cy - s * 0.14f, cx, cy - s);
+        path.close();
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.argb(alpha, 255, 213, 79));
+        p.setAlpha(255);
+        c.drawPath(path, p);
+    }
+
+    /** 丸みのあるしずく (縦グラデーション)。r は全体の高さの目安。 */
+    private static void softDrop(Canvas c, Paint p, float cx, float cy, float r, int alpha) {
+        Path path = new Path();
+        path.moveTo(cx, cy - r);
+        path.cubicTo(cx + r * 0.72f, cy + r * 0.05f, cx + r * 0.78f, cy + r * 0.35f, cx + r * 0.78f, cy + r * 0.55f);
+        path.cubicTo(cx + r * 0.78f, cy + r * 0.85f, cx + r * 0.45f, cy + r, cx, cy + r);
+        path.cubicTo(cx - r * 0.45f, cy + r, cx - r * 0.78f, cy + r * 0.85f, cx - r * 0.78f, cy + r * 0.55f);
+        path.cubicTo(cx - r * 0.78f, cy + r * 0.35f, cx - r * 0.72f, cy + r * 0.05f, cx, cy - r);
+        path.close();
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.LinearGradient(cx, cy - r, cx, cy + r,
+                Color.argb(alpha, 140, 205, 255), Color.argb(alpha, 52, 130, 246),
+                android.graphics.Shader.TileMode.CLAMP));
+        p.setAlpha(255);
+        c.drawPath(path, p);
+        p.setShader(null);
+    }
+
+    private static void softFogLines(Canvas c, Paint p, int alpha) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setColor(Color.argb(alpha, 174, 216, 245));
+        p.setAlpha(255);
+        p.setStrokeWidth(6f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(24, 74, 76, 74, p);
+        c.drawLine(30, 85, 82, 85, p);
+        c.drawLine(20, 96, 64, 96, p);
+    }
+
+    /** 稲妻 (縦グラデーション)。 */
+    private static void softBolt(Canvas c, Paint p, int alpha) {
+        Path path = new Path();
+        path.moveTo(56, 62);
+        path.lineTo(38, 88);
+        path.lineTo(50, 88);
+        path.lineTo(44, 104);
+        path.lineTo(66, 76);
+        path.lineTo(54, 76);
+        path.close();
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.LinearGradient(0, 62, 0, 104,
+                Color.argb(alpha, 255, 226, 89), Color.argb(alpha, 255, 167, 38),
+                android.graphics.Shader.TileMode.CLAMP));
+        p.setAlpha(255);
+        c.drawPath(path, p);
+        p.setShader(null);
     }
 
     private static int snowColor(boolean pict) {

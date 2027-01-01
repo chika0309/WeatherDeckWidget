@@ -224,6 +224,13 @@
                 android:layout_marginLeft="16dp"
                 android:textColor="#FFFFFF"
                 android:text="ドット絵" />
+            <RadioButton
+                android:id="@+id/rb_icon_soft"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="16dp"
+                android:textColor="#FFFFFF"
+                android:text="ソフト3D" />
         </RadioGroup>
 
         <CheckBox

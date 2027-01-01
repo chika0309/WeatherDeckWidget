@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
                 : mode == 3 ? R.id.rb_text_small : R.id.rb_text_std);
         int iconStyle = WidgetSettings.iconStyle(this);
         rgIconStyle.check(iconStyle == 1 ? R.id.rb_icon_bold : iconStyle == 2 ? R.id.rb_icon_line
-                : R.id.rb_icon_color);
+                : iconStyle == 3 ? R.id.rb_icon_soft : R.id.rb_icon_color);
         cbHourly.setChecked(WidgetSettings.showHourly(this));
         bindingSettings = false;
         updateSettingLabels();
@@ -197,6 +197,7 @@ public class MainActivity extends Activity {
         int id = rgIconStyle.getCheckedRadioButtonId();
         if (id == R.id.rb_icon_bold) return 1;
         if (id == R.id.rb_icon_line) return 2;
+        if (id == R.id.rb_icon_soft) return 3;
         return 0;
     }
 
